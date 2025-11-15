@@ -1,0 +1,252 @@
+<!doctype html>
+
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tienda Elegance Nikita — Venta de Ropa</title>
+  <style>
+    /* Reset básico */
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    body{background:#f7f7fb;color:#111}
+    header{background:linear-gradient(90deg,#ff8a65,#ff5252);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#ff5252}
+    .brand h1{font-size:18px}main{max-width:1100px;margin:26px auto;padding:0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+
+.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(16,24,40,0.06);display:flex;flex-direction:column;gap:10px}
+.card img{width:100%;height:220px;object-fit:cover;border-radius:10px}
+.card h3{font-size:16px}
+.price{font-weight:700}
+.btn{background:#111;color:#fff;border:none;padding:10px;border-radius:10px;cursor:pointer}
+.btn.secondary{background:#eee;color:#111}
+
+/* Barra inferior fija para ver carrito */
+.cart-bar{position:fixed;right:18px;bottom:18px;background:#fff;padding:12px;border-radius:14px;box-shadow:0 10px 30px rgba(2,6,23,0.12);display:flex;gap:10px;align-items:center}
+.cart-count{background:#ff5252;color:#fff;padding:6px 10px;border-radius:999px;font-weight:700}
+
+/* Panel carrito */
+.cart-panel{position:fixed;right:18px;bottom:80px;width:360px;max-height:70vh;background:#fff;border-radius:12px;box-shadow:0 30px 60px rgba(2,6,23,0.14);overflow:auto;display:none;flex-direction:column}
+.cart-panel.open{display:flex}
+.cart-panel header{padding:12px;border-bottom:1px solid #f0f0f5;display:flex;justify-content:space-between;align-items:center}
+.cart-items{padding:12px;display:flex;flex-direction:column;gap:12px}
+
+.cart-item{display:flex;gap:10px;align-items:center}
+.cart-item img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.cart-item .meta{flex:1}
+.cart-item .qty{display:flex;gap:6px;align-items:center}
+
+.summary{padding:12px;border-top:1px solid #f0f0f5}
+.summary .row{display:flex;justify-content:space-between;padding:6px 0}
+
+/* Responsive */
+@media (max-width:640px){
+  .cart-panel{right:8px;left:8px;width:auto}
+  .card img{height:180px}
+}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">EN</div>
+      <div>
+        <h1>Tienda Elegance Nikita</h1>
+        <small>Blusas ecológicas • Envíos por WhatsApp</small>
+      </div>
+    </div>
+    <div>
+      <button id="open-cart" class="btn secondary">Ver carrito</button>
+    </div>
+  </header>  <main>
+    <section>
+      <h2 style="margin-bottom:12px">Productos destacados</h2>
+      <div class="grid" id="products"></div>
+    </section>
+  </main>  <!-- barra carrito -->  <div class="cart-bar" role="region" aria-label="Carrito">
+    <div>
+      <strong>Total:</strong> <span id="total-small">$0.00</span>
+    </div>
+    <div class="cart-count" id="cart-count">0</div>
+    <button id="toggle-cart" class="btn">Abrir</button>
+  </div>  <!-- panel carrito -->  <aside class="cart-panel" id="cart-panel" aria-hidden="true">
+    <header>
+      <strong>Tu carrito</strong>
+      <div>
+        <button id="close-cart" class="btn secondary">Cerrar</button>
+      </div>
+    </header>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="summary">
+      <div class="row"><span>Subtotal</span><span id="subtotal">$0.00</span></div>
+      <div class="row"><span>Envío</span><span id="shipping">$0.00</span></div>
+      <div class="row" style="font-weight:800;font-size:16px"><span>Total</span><span id="total">$0.00</span></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button id="whatsapp-order" class="btn" style="flex:1">Pedir por WhatsApp</button>
+        <button id="clear-cart" class="btn secondary">Vaciar</button>
+      </div>
+    </div>
+  </aside>  <script>
+    /* ========= CONFIGURACIÓN =========
+       Cambia PHONE_NUMBER al número de WhatsApp de tu negocio en formato internacional sin + ni ceros.
+       Ejemplo Bolivia: 59161234567
+    */
+    const PHONE_NUMBER = '591 67358599'; // <- CAMBIAR AQUÍ
+
+    /* Productos: agrega o edita productos aquí */
+    const PRODUCTS = [
+      { id: 'b001', title: 'Blusa "Luna"', price: 29.99, img: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=60' , size:['S','M','L']},
+      { id: 'b002', title: 'Blusa "Aurora"', price: 34.99, img: 'https://images.unsplash.com/photo-1520975698511-7f8b6d7b7f0f?auto=format&fit=crop&w=800&q=60', size:['S','M','L']},
+      { id: 'b003', title: 'Blusa "Eco" (algodón)', price: 24.50, img: 'https://images.unsplash.com/photo-1618354695782-5b2eb1bd1e7a?auto=format&fit=crop&w=800&q=60', size:['S','M','L']},
+      { id: 'b004', title: 'Blusa "Clásica"', price: 39.00, img: 'https://images.unsplash.com/photo-1542060743-8fbf8d0f0c7f?auto=format&fit=crop&w=800&q=60', size:['S','M','L']}
+    ];
+
+    /* ======== LÓGICA DEL CARRITO ======== */
+    const currency = (v) => '$' + v.toFixed(2);
+    let cart = JSON.parse(localStorage.getItem('nikita_cart') || '[]');
+
+    const productsWrap = document.getElementById('products');
+    const cartCount = document.getElementById('cart-count');
+    const totalSmall = document.getElementById('total-small');
+    const cartItemsEl = document.getElementById('cart-items');
+    const cartPanel = document.getElementById('cart-panel');
+    const subtotalEl = document.getElementById('subtotal');
+    const shippingEl = document.getElementById('shipping');
+    const totalEl = document.getElementById('total');
+
+    function renderProducts(){
+      productsWrap.innerHTML = '';
+      PRODUCTS.forEach(p => {
+        const div = document.createElement('div'); div.className = 'card';
+        div.innerHTML = `
+          <img src="${p.img}" alt="${p.title}" />
+          <h3>${p.title}</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="price">${currency(p.price)}</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <select data-id="${p.id}" class="size-select" aria-label="Talla">
+                ${p.size.map(s=>`<option value="${s}">${s}</option>`).join('')}
+              </select>
+              <button class="btn" data-id="${p.id}">Agregar</button>
+            </div>
+          </div>
+        `;
+        productsWrap.appendChild(div);
+      });
+    }
+
+    function saveCart(){
+      localStorage.setItem('nikita_cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function addToCart(productId, chosenSize){
+      const prod = PRODUCTS.find(p=>p.id===productId);
+      if(!prod) return;
+      const existing = cart.find(i=>i.id===productId && i.size===chosenSize);
+      if(existing){ existing.qty += 1; }
+      else{ cart.push({ id:prod.id, title:prod.title, price:prod.price, qty:1, img:prod.img, size:chosenSize }); }
+      saveCart();
+    }
+
+    function changeQty(index, delta){
+      cart[index].qty += delta;
+      if(cart[index].qty <= 0) cart.splice(index,1);
+      saveCart();
+    }
+
+    function clearCart(){ cart = []; saveCart(); }
+
+    function calcTotals(){
+      const subtotal = cart.reduce((s,i)=>s + i.price * i.qty, 0);
+      // ejemplo: envío gratis sobre $50
+      const shipping = subtotal === 0 ? 0 : (subtotal >= 50 ? 0 : 5.00);
+      const total = subtotal + shipping;
+      return {subtotal,shipping,total};
+    }
+
+    function renderCart(){
+      cartCount.textContent = cart.reduce((s,i)=>s+i.qty,0);
+      const totals = calcTotals();
+      totalSmall.textContent = currency(totals.total);
+      subtotalEl.textContent = currency(totals.subtotal);
+      shippingEl.textContent = currency(totals.shipping);
+      totalEl.textContent = currency(totals.total);
+
+      cartItemsEl.innerHTML = '';
+      if(cart.length === 0){ cartItemsEl.innerHTML = '<div style="padding:12px;color:#666">Tu carrito está vacío</div>'; return }
+
+      cart.forEach((it, idx) =>{
+        const el = document.createElement('div'); el.className = 'cart-item';
+        el.innerHTML = `
+          <img src="${it.img}" alt="${it.title}" />
+          <div class="meta">
+            <div style="font-weight:700">${it.title}</div>
+            <div style="font-size:13px;color:#666">Talla: ${it.size}</div>
+            <div style="font-size:13px;color:#666">${currency(it.price)} x ${it.qty}</div>
+          </div>
+          <div class="qty">
+            <button class="btn secondary" data-action="dec" data-index="${idx}">-</button>
+            <div style="min-width:28px;text-align:center">${it.qty}</div>
+            <button class="btn" data-action="inc" data-index="${idx}">+</button>
+          </div>
+        `;
+        cartItemsEl.appendChild(el);
+      });
+    }
+
+    // Eventos delegados
+    document.addEventListener('click', (e)=>{
+      const addBtn = e.target.closest('button[data-id]');
+      if(addBtn){
+        const id = addBtn.getAttribute('data-id');
+        const select = addBtn.parentElement.querySelector('select');
+        const size = select ? select.value : 'U';
+        addToCart(id, size);
+      }
+
+      const qtyBtn = e.target.closest('button[data-action]');
+      if(qtyBtn){
+        const idx = Number(qtyBtn.getAttribute('data-index'));
+        const action = qtyBtn.getAttribute('data-action');
+        changeQty(idx, action === 'inc' ? 1 : -1);
+      }
+
+      if(e.target.id === 'toggle-cart' || e.target.id === 'open-cart'){
+        cartPanel.classList.toggle('open');
+        cartPanel.setAttribute('aria-hidden', !cartPanel.classList.contains('open'));
+      }
+      if(e.target.id === 'close-cart'){
+        cartPanel.classList.remove('open');
+        cartPanel.setAttribute('aria-hidden', 'true');
+      }
+
+      if(e.target.id === 'clear-cart'){
+        if(confirm('¿Vaciar el carrito?')) clearCart();
+      }
+
+      if(e.target.id === 'whatsapp-order'){
+        if(cart.length === 0){ alert('Tu carrito está vacío'); return }
+        const totals = calcTotals();
+        let message = 'Hola, quisiera realizar el siguiente pedido%0A';
+        cart.forEach(it=>{
+          message += `- ${it.title} (Talla: ${it.size}) x ${it.qty} = ${currency(it.price * it.qty)}%0A`;
+        });
+        message += `%0ATotal: ${currency(totals.total)}%0A`; 
+        message += 'Por favor, confirme disponibilidad y formas de pago.';
+
+        const url = `https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(decodeURIComponent(message))}`;
+        window.open(url, '_blank');
+      }
+    });
+
+    // Inicializar
+    renderProducts();
+    renderCart();
+
+    // Guardar cambios automáticos
+    window.addEventListener('beforeunload', saveCart);
+  </script></body>
+</html>
